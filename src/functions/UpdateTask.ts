@@ -1,33 +1,44 @@
-import { CosmosClient } from "@azure/cosmos";
-import { app, HttpRequest, HttpResponseInit, InvocationContext } from "@azure/functions";
+import {
+  app,
+  HttpRequest,
+  HttpResponseInit,
+  InvocationContext,
+} from "@azure/functions";
+import { container } from "../services/cosmosClient";
+import { PatchOperation } from "@azure/cosmos"; // Import tipe PatchOperation
 
+export async function UpdateTask(
+  request: HttpRequest,
+  context: InvocationContext,
+): Promise<HttpResponseInit> {
+  try {
+    const body = (await request.json()) as Record<string, any>;
+    const taskId = request.query.get("id");
+    const organizationId = request.query.get("organizationId");
 
-export async function UpdateTask(request: HttpRequest, context: InvocationContext): Promise<HttpResponseInit> {
-    const body = await request.json() as object;
-    const taskId = request.query.get('id');
-    const organizationId = request.query.get('organizationId');
-
-    let patchRequests = [];
-
-    for (let key in body) {
-        patchRequests.push({
-            "op": "replace",
-            "path": `/${key}`,
-            "value": body[key]
-        });
+    if (!taskId || !organizationId) {
+      return { status: 400, body: "id dan organizationId diperlukan." };
     }
 
-    const client = new CosmosClient("this is a connection string");
-    const createdTask = await client.database("TaskApp")
-        .container("Tasks")
-        .item(taskId, organizationId)
-        .patch(patchRequests);
+    const patchRequests: PatchOperation[] = Object.keys(body).map((key) => ({
+      op: "set",
+      path: `/${key}`,
+      value: body[key],
+    }));
 
-    return { jsonBody: createdTask.resource, status: 200 };
-};
+    const { resource: updatedTask } = await container
+      .item(taskId, organizationId)
+      .patch(patchRequests); //
 
-app.http('UpdateTask', {
-    methods: ['POST'],
-    authLevel: 'anonymous',
-    handler: UpdateTask
+    return { jsonBody: updatedTask, status: 200 };
+  } catch (error) {
+    context.error("Gagal memperbarui tugas:", error);
+    return { status: 500 };
+  }
+}
+
+app.http("UpdateTask", {
+  methods: ["POST"],
+  authLevel: "anonymous",
+  handler: UpdateTask,
 });

@@ -1,23 +1,40 @@
-import { CosmosClient } from "@azure/cosmos";
-import { app, HttpRequest, HttpResponseInit, InvocationContext } from "@azure/functions";
+import {
+  app,
+  HttpRequest,
+  HttpResponseInit,
+  InvocationContext,
+} from "@azure/functions";
+import { container } from "../services/cosmosClient";
 
-export async function GetTask(request: HttpRequest, context: InvocationContext): Promise<HttpResponseInit> {
-    context.log(`Http function processed request for url "${request.url}"`);
+export async function GetTask(
+  request: HttpRequest,
+  context: InvocationContext,
+): Promise<HttpResponseInit> {
+  try {
+    const taskId = request.query.get("id");
+    const organizationId = request.query.get("organizationId");
 
-    const taskId = request.query.get('id');
-    const organizationId = request.query.get('organizationId');
+    if (!taskId || !organizationId) {
+      return { status: 400, body: "id dan organizationId diperlukan." };
+    }
 
-    const client = new CosmosClient("this is a connection string");
-    const task = await client.database("TaskApp")
-        .container("Tasks")
-        .item(taskId, organizationId)
-        .read();
+    const { resource: task } = await container
+      .item(taskId, organizationId)
+      .read();
 
-    return { jsonBody: task.resource, status: 200 };
-};
+    if (!task) {
+      return { status: 404, body: "Tugas tidak ditemukan." };
+    }
 
-app.http('GetTask', {
-    methods: ['GET'],
-    authLevel: 'anonymous',
-    handler: GetTask
+    return { jsonBody: task, status: 200 };
+  } catch (error) {
+    context.error("Gagal mengambil detail tugas:", error);
+    return { status: 500 };
+  }
+}
+
+app.http("GetTask", {
+  methods: ["GET"],
+  authLevel: "anonymous",
+  handler: GetTask,
 });

@@ -1,24 +1,36 @@
-import { CosmosClient } from "@azure/cosmos";
-import { app, HttpRequest, HttpResponseInit, InvocationContext } from "@azure/functions";
+import {
+  app,
+  HttpRequest,
+  HttpResponseInit,
+  InvocationContext,
+} from "@azure/functions";
+import { container } from "../services/cosmosClient";
 
-export async function BulkDeleteTasks(request: HttpRequest, context: InvocationContext): Promise<HttpResponseInit> {
-    context.log(`Http function processed request for url "${request.url}"`);
-    const body = await request.json() as string[];
-    const organizationId = request.query.get('organizationId');
+export async function BulkDeleteTasks(
+  request: HttpRequest,
+  context: InvocationContext,
+): Promise<HttpResponseInit> {
+  try {
+    const taskIds = (await request.json()) as string[];
+    const organizationId = request.query.get("organizationId");
 
-    const client = new CosmosClient("this is a connection string");
-    body.forEach(async element => {
-        await client.database("TaskApp")
-        .container("Tasks")
-        .item(element, organizationId)
-        .delete();
-    });
+    if (!taskIds || !Array.isArray(taskIds) || !organizationId) {
+      return { status: 400, body: "Data tidak valid." };
+    }
 
-    return { status: 200 };
-};
+    await Promise.all(
+      taskIds.map((id) => container.item(id, organizationId).delete()),
+    );
 
-app.http('BulkDeleteTasks', {
-    methods: ['DELETE'],
-    authLevel: 'anonymous',
-    handler: BulkDeleteTasks
+    return { status: 200, body: "Semua tugas berhasil dihapus." };
+  } catch (error) {
+    context.error("Gagal menghapus masal tugas:", error);
+    return { status: 500 };
+  }
+}
+
+app.http("BulkDeleteTasks", {
+  methods: ["DELETE"],
+  authLevel: "anonymous",
+  handler: BulkDeleteTasks,
 });

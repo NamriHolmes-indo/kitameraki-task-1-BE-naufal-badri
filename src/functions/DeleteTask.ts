@@ -1,23 +1,34 @@
-import { CosmosClient } from "@azure/cosmos";
-import { app, HttpRequest, HttpResponseInit, InvocationContext } from "@azure/functions";
+import {
+  app,
+  HttpRequest,
+  HttpResponseInit,
+  InvocationContext,
+} from "@azure/functions";
+import { container } from "../services/cosmosClient";
 
-export async function DeleteTask(request: HttpRequest, context: InvocationContext): Promise<HttpResponseInit> {
-    context.log(`Http function processed request for url "${request.url}"`);
+export async function DeleteTask(
+  request: HttpRequest,
+  context: InvocationContext,
+): Promise<HttpResponseInit> {
+  try {
+    const taskId = request.query.get("id");
+    const organizationId = request.query.get("organizationId");
 
-    const taskId = request.query.get('id');
-    const organizationId = request.query.get('organizationId');
+    if (!taskId || !organizationId) {
+      return { status: 400, body: "id dan organizationId diperlukan." };
+    }
 
-    const client = new CosmosClient("this is a connection string");
-    await client.database("TaskApp")
-        .container("Tasks")
-        .item(taskId, organizationId)
-        .delete();
+    await container.item(taskId, organizationId).delete();
 
-    return { status: 200 };
-};
+    return { status: 200, body: "Tugas berhasil dihapus." };
+  } catch (error) {
+    context.error("Gagal menghapus tugas:", error);
+    return { status: 500 };
+  }
+}
 
-app.http('DeleteTask', {
-    methods: ['DELETE'],
-    authLevel: 'anonymous',
-    handler: DeleteTask
+app.http("DeleteTask", {
+  methods: ["DELETE"],
+  authLevel: "anonymous",
+  handler: DeleteTask,
 });

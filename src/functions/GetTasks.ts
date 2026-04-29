@@ -1,21 +1,34 @@
-import { CosmosClient } from "@azure/cosmos";
-import { app, HttpRequest, HttpResponseInit, InvocationContext } from "@azure/functions";
+import {
+  app,
+  HttpRequest,
+  HttpResponseInit,
+  InvocationContext,
+} from "@azure/functions";
+import { container } from "../services/cosmosClient";
 
-export async function GetTasks(request: HttpRequest, context: InvocationContext): Promise<HttpResponseInit> {
-    context.log(`Http function processed request for url "${request.url}"`);
-    const organizationId = request.query.get('organizationId');
+export async function GetTasks(
+  request: HttpRequest,
+  context: InvocationContext,
+): Promise<HttpResponseInit> {
+  try {
+    const organizationId = request.query.get("organizationId");
 
-    const client = new CosmosClient("this is a connection string");
-    const task = await client.database("TaskApp")
-        .container("Tasks")
-        .items.query(`SELECT * FROM c WHERE c.organizationId = '${organizationId}'`)
-        .fetchNext();
+    const querySpec = {
+      query: "SELECT * FROM c WHERE c.organizationId = @orgId",
+      parameters: [{ name: "@orgId", value: organizationId }],
+    };
 
-    return { jsonBody: task.resources, status: 200 };
-};
+    const { resources } = await container.items.query(querySpec).fetchAll();
 
-app.http('GetTasks', {
-    methods: ['GET'],
-    authLevel: 'anonymous',
-    handler: GetTasks
+    return { jsonBody: resources, status: 200 };
+  } catch (error) {
+    context.error("Gagal mengambil daftar tugas:", error);
+    return { status: 500 };
+  }
+}
+
+app.http("GetTasks", {
+  methods: ["GET"],
+  authLevel: "anonymous",
+  handler: GetTasks,
 });
