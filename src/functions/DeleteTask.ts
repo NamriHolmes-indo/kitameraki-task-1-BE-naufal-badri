@@ -4,7 +4,7 @@ import {
   HttpResponseInit,
   InvocationContext,
 } from "@azure/functions";
-import { container } from "../services/cosmosClient";
+import { taskContainer } from "../services/cosmosClient";
 
 export async function DeleteTask(
   request: HttpRequest,
@@ -18,7 +18,7 @@ export async function DeleteTask(
       return { status: 400, body: "id dan organizationId diperlukan." };
     }
 
-    await container.item(taskId, organizationId).delete();
+    await taskContainer.item(taskId, organizationId).delete();
 
     return { status: 200, body: "Tugas berhasil dihapus." };
   } catch (error) {

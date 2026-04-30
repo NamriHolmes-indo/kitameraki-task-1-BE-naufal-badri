@@ -4,7 +4,7 @@ import {
   HttpResponseInit,
   InvocationContext,
 } from "@azure/functions";
-import { container } from "../services/cosmosClient"; // Gunakan client terpusat
+import { taskContainer } from "../services/cosmosClient";
 
 export async function InsertTask(
   request: HttpRequest,
@@ -17,7 +17,7 @@ export async function InsertTask(
       return { status: 400, body: "Data tugas diperlukan." };
     }
 
-    const { resource: createdTask } = await container.items.create(body);
+    const { resource: createdTask } = await taskContainer.items.create(body);
 
     return { jsonBody: createdTask, status: 201 };
   } catch (error) {

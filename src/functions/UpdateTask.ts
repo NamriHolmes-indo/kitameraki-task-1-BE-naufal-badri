@@ -4,8 +4,8 @@ import {
   HttpResponseInit,
   InvocationContext,
 } from "@azure/functions";
-import { container } from "../services/cosmosClient";
-import { PatchOperation } from "@azure/cosmos"; // Import tipe PatchOperation
+import { taskContainer } from "../services/cosmosClient";
+import { PatchOperation } from "@azure/cosmos";
 
 export async function UpdateTask(
   request: HttpRequest,
@@ -26,7 +26,7 @@ export async function UpdateTask(
       value: body[key],
     }));
 
-    const { resource: updatedTask } = await container
+    const { resource: updatedTask } = await taskContainer
       .item(taskId, organizationId)
       .patch(patchRequests); //
 

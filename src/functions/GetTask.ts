@@ -4,7 +4,7 @@ import {
   HttpResponseInit,
   InvocationContext,
 } from "@azure/functions";
-import { container } from "../services/cosmosClient";
+import { taskContainer } from "../services/cosmosClient";
 
 export async function GetTask(
   request: HttpRequest,
@@ -18,7 +18,7 @@ export async function GetTask(
       return { status: 400, body: "id dan organizationId diperlukan." };
     }
 
-    const { resource: task } = await container
+    const { resource: task } = await taskContainer
       .item(taskId, organizationId)
       .read();
 

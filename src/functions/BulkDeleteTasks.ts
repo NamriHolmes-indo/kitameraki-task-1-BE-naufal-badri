@@ -4,7 +4,7 @@ import {
   HttpResponseInit,
   InvocationContext,
 } from "@azure/functions";
-import { container } from "../services/cosmosClient";
+import { taskContainer } from "../services/cosmosClient";
 
 export async function BulkDeleteTasks(
   request: HttpRequest,
@@ -19,7 +19,7 @@ export async function BulkDeleteTasks(
     }
 
     await Promise.all(
-      taskIds.map((id) => container.item(id, organizationId).delete()),
+      taskIds.map((id) => taskContainer.item(id, organizationId).delete()),
     );
 
     return { status: 200, body: "Semua tugas berhasil dihapus." };

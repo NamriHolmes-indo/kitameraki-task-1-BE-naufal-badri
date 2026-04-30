@@ -4,7 +4,7 @@ import {
   HttpResponseInit,
   InvocationContext,
 } from "@azure/functions";
-import { container } from "../services/cosmosClient";
+import { taskContainer } from "../services/cosmosClient";
 
 export async function GetTasks(
   request: HttpRequest,
@@ -18,7 +18,7 @@ export async function GetTasks(
       parameters: [{ name: "@orgId", value: organizationId }],
     };
 
-    const { resources } = await container.items.query(querySpec).fetchAll();
+    const { resources } = await taskContainer.items.query(querySpec).fetchAll();
 
     return { jsonBody: resources, status: 200 };
   } catch (error) {

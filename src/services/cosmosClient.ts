@@ -9,6 +9,10 @@ if (!connectionString) {
 }
 
 export const client = new CosmosClient(connectionString);
-export const container = client
-  .database(process.env.COSMOS_DB_NAME || "TaskApp")
-  .container(process.env.COSMOS_CONTAINER_NAME || "Tasks");
+const databaseId = process.env.COSMOS_DB_NAME || "TaskApp";
+
+export const database = client.database(databaseId);
+export const taskContainer = database.container(
+  process.env.COSMOS_CONTAINER_NAME || "Tasks",
+);
+export const settingsContainer = database.container("FormSettings");
